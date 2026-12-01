@@ -8,6 +8,8 @@ A mobile-first, password-only party app for watching a curated set of YouTube cl
 - **Backend:** Supabase Postgres functions. The browser never receives password hashes and cannot directly query party tables.
 - **Identity:** Supabase anonymous auth gives each browser a random participant ID; guests only enter the shared party password.
 - **Video:** privacy-enhanced `youtube-nocookie.com` embeds.
+- **Submissions:** each anonymous participant can keep private drafts and explicitly publish clips with an optional nickname.
+- **Reveal curtain:** a single organizer-controlled time keeps every public video and leaderboard hidden until the party starts.
 
 ## One-time setup
 
@@ -56,6 +58,9 @@ Open the deployed site, choose **Organizer? Open controls**, and add the selecte
 ## Party behavior
 
 - Guests watch and rate asynchronously in any order.
+- Guests can add a private draft, preview it, and make it public from **My clips**.
+- The organizer can set a party-wide reveal time. Before that time, public videos and ratings are not returned to other participants.
+- Submitted clips lock after reveal to protect ratings; drafts can still be edited and published.
 - Every guest can submit one rating per clip and change it while voting is open.
 - Overall score is the average of Funny, Creative, and Christmas Spirit.
 - Leaderboard order is overall score, then vote count.

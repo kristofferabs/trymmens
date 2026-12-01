@@ -12,6 +12,11 @@ export type Clip = {
   voteCount: number;
   score: number | null;
   myRating: Rating | null;
+  isPublic: boolean;
+  publishedAt: string | null;
+  submitterName: string | null;
+  submittedByParticipant: boolean;
+  isMine: boolean;
 };
 
 export type Party = {
@@ -19,11 +24,14 @@ export type Party = {
   slug: string;
   name: string;
   votingOpen: boolean;
+  revealAt: string | null;
+  revealed: boolean;
 };
 
 export type PartyState = {
   party: Party;
   clips: Clip[];
+  mySubmissions: Clip[];
 };
 
-export type Tab = "clips" | "leaderboard";
+export type Tab = "clips" | "leaderboard" | "submissions";

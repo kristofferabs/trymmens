@@ -1,4 +1,6 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import SubmissionManager from "./components/SubmissionManager";
+import { localDateTimeValue, revealLabel, submitterLabel } from "./lib/party";
 import { supabase, supabaseConfigured } from "./lib/supabase";
 import { Clip, PartyState, Rating, Tab } from "./lib/types";
 import { parseYouTubeId, scoreToString } from "./lib/youtube";
@@ -104,6 +106,11 @@ function ClipCard({
           <div>
             <span className="eyebrow">Clip {clip.position}</span>
             <h2>{clip.title}</h2>
+            <span className="submitter">
+              {clip.submittedByParticipant
+                ? `Submitted by ${submitterLabel(clip.submitterName)}`
+                : "Curated by the organizer"}
+            </span>
           </div>
           <div className="score-badge" aria-label={`Score ${scoreToString(clip.score)} out of 5`}>
             <strong>{scoreToString(clip.score)}</strong>
@@ -179,11 +186,15 @@ function Admin({ onBack }: { onBack: () => void }) {
   const [youtubeUrl, setYoutubeUrl] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [revealAt, setRevealAt] = useState("");
 
-  const manage = async (action: string, payload: Record<string, unknown> = {}) => {
+  const manage = async (
+    action: string,
+    payload: Record<string, unknown> = {},
+  ): Promise<boolean> => {
     if (!secret) {
       setError("Enter the organizer password.");
-      return;
+      return false;
     }
     setBusy(true);
     setError("");
@@ -196,9 +207,15 @@ function Admin({ onBack }: { onBack: () => void }) {
         p_payload: payload,
       });
       if (rpcError) throw rpcError;
-      setState(data as PartyState);
+      const nextState = data as PartyState;
+      setState(nextState);
+      if (action === "get_state") {
+        setRevealAt(localDateTimeValue(nextState.party.revealAt));
+      }
+      return true;
     } catch (cause) {
       setError(errorMessage(cause));
+      return false;
     } finally {
       setBusy(false);
     }
@@ -211,9 +228,18 @@ function Admin({ onBack }: { onBack: () => void }) {
       setError("Enter a valid YouTube URL or 11-character video ID.");
       return;
     }
-    await manage("save_clip", { title: title.trim(), youtubeId });
-    setTitle("");
-    setYoutubeUrl("");
+    const saved = await manage("save_clip", { title: title.trim(), youtubeId });
+    if (saved) {
+      setTitle("");
+      setYoutubeUrl("");
+    }
+  };
+
+  const saveRevealTime = async (event: FormEvent) => {
+    event.preventDefault();
+    await manage("set_reveal_at", {
+      revealAt: revealAt ? new Date(revealAt).toISOString() : null,
+    });
   };
 
   if (!state) {
@@ -244,13 +270,61 @@ function Admin({ onBack }: { onBack: () => void }) {
     );
   }
 
+  const publicCount = state.clips.filter((clip) => clip.isPublic).length;
+  const draftCount = state.clips.length - publicCount;
+  const removeClip = async (clip: Clip) => {
+    if (!window.confirm(`Delete “${clip.title}”? Its ratings will also be removed.`)) return;
+    await manage("delete_clip", { id: clip.id });
+  };
+
   return (
     <div className="app-shell admin-shell">
       <header className="topbar">
-        <div><span className="eyebrow">Organizer room</span><h1>{state.party.name}</h1></div>
+        <div><span className="eyebrow">Cabin control room</span><h1>{state.party.name}</h1></div>
         <button className="text-button" onClick={onBack} type="button">Exit</button>
       </header>
       <main>
+        <section className="admin-panel reveal-control">
+          <div>
+            <span className="card-kicker">The party curtain</span>
+            <h2>{state.party.revealed ? "All public clips are live" : revealLabel(state.party)}</h2>
+            <p>
+              {state.party.revealAt
+                ? "Participants can submit now, but videos stay hidden until this time."
+                : "No reveal time is set, so published clips are immediately available."}
+            </p>
+          </div>
+          <form className="stacked-form" onSubmit={saveRevealTime}>
+            <label htmlFor="reveal-at">Reveal public clips at</label>
+            <input
+              id="reveal-at"
+              onChange={(event) => setRevealAt(event.target.value)}
+              type="datetime-local"
+              value={revealAt}
+            />
+            <div className="admin-form-actions">
+              <button className="primary-button" disabled={busy} type="submit">
+                {busy ? "Saving…" : "Save reveal time"}
+              </button>
+              <button
+                className="secondary-button"
+                disabled={busy || !state.party.revealAt}
+                onClick={() => {
+                  setRevealAt("");
+                  void manage("set_reveal_at", { revealAt: null });
+                }}
+                type="button"
+              >
+                Open now
+              </button>
+            </div>
+          </form>
+          <div className="reveal-stats">
+            <span><strong>{publicCount}</strong> public</span>
+            <span><strong>{draftCount}</strong> private drafts</span>
+            <span><strong>{state.party.revealed ? publicCount : 0}</strong> visible now</span>
+          </div>
+        </section>
         <section className="admin-panel voting-panel">
           <div>
             <h2>Voting is {state.party.votingOpen ? "open" : "closed"}</h2>
@@ -280,12 +354,21 @@ function Admin({ onBack }: { onBack: () => void }) {
           <div className="admin-clips">
             {state.clips.map((clip) => (
               <div className="admin-clip" key={clip.id}>
-                <span>{clip.position}. {clip.title}</span>
+                <div className="admin-clip-copy">
+                  <span>{clip.position}. {clip.title}</span>
+                  <small>
+                    {clip.isPublic ? "Public" : "Private draft"}
+                    {" · "}
+                    {clip.submittedByParticipant
+                      ? `Submitted by ${submitterLabel(clip.submitterName)}`
+                      : "Organizer clip"}
+                  </small>
+                </div>
                 <button
                   aria-label={`Delete ${clip.title}`}
                   className="icon-button"
                   disabled={busy}
-                  onClick={() => void manage("delete_clip", { id: clip.id })}
+                  onClick={() => void removeClip(clip)}
                   type="button"
                 >×</button>
               </div>
@@ -386,10 +469,10 @@ export default function App() {
       <main className="join-screen">
         <div className="snow snow-one" /><div className="snow snow-two" />
         <section className="join-card">
-          <span className="hero-icon">🎬</span>
-          <span className="eyebrow">Christmas clip showdown</span>
-          <h1>Ready to rate the holiday hits?</h1>
-          <p className="intro">Watch the clips, score each one, and help crown the party winner.</p>
+          <span className="hero-icon">🔥</span>
+          <span className="eyebrow">Après-ski clip lodge</span>
+          <h1>Ready to warm up the holiday hits?</h1>
+          <p className="intro">Bring a clip, settle by the fire, and help crown tonight’s cabin favorite.</p>
           <form onSubmit={join}>
             <label htmlFor="party-password">Party password</label>
             <input
@@ -421,15 +504,19 @@ export default function App() {
   return (
     <div className="app-shell">
       <header className="topbar">
-        <div><span className="eyebrow">Live party</span><h1>{state.party.name}</h1></div>
+        <div><span className="eyebrow">🌲 Après-ski clip lodge</span><h1>{state.party.name}</h1></div>
         <button className="text-button" onClick={() => setAdmin(true)} type="button">⚙</button>
       </header>
       <main>
         <section className="party-progress">
           <div className="progress-copy">
             <div>
-              <strong>{ratedCount} of {state.clips.length} rated</strong>
-              <span>{state.party.votingOpen ? "Voting is open" : "Final results"}</span>
+              <strong>{state.party.revealed ? `${ratedCount} of ${state.clips.length} rated` : revealLabel(state.party)}</strong>
+              <span>
+                {state.party.revealed
+                  ? state.party.votingOpen ? "Voting is open" : "Final results"
+                  : "The lodge opens soon"}
+              </span>
             </div>
             <button aria-label="Refresh scores" className="refresh-button" disabled={refreshing} onClick={() => void loadState()} type="button">↻</button>
           </div>
@@ -440,17 +527,46 @@ export default function App() {
         <nav className="tabs" aria-label="Party views">
           <button className={tab === "clips" ? "active" : ""} onClick={() => setTab("clips")} type="button">🎬 Watch & rate</button>
           <button className={tab === "leaderboard" ? "active" : ""} onClick={() => setTab("leaderboard")} type="button">🏆 Leaderboard</button>
+          <button className={tab === "submissions" ? "active" : ""} onClick={() => setTab("submissions")} type="button">➕ My clips</button>
         </nav>
         {tab === "clips" ? (
           <section className="clip-list">
-            {state.clips.length ? state.clips.map((clip) => (
+            {!state.party.revealed ? (
+              <div className="reveal-curtain cabin-card">
+                <span className="fireplace" aria-hidden="true">🔥</span>
+                <span className="card-kicker">The cabin door is still closed</span>
+                <h2>{revealLabel(state.party)}</h2>
+                <p>
+                  Add your clip from <strong>My clips</strong> while you wait.
+                  All public videos appear here together at reveal.
+                </p>
+                <div className="countdown-trees" aria-hidden="true">🌲 🌲 🌲</div>
+              </div>
+            ) : state.clips.length ? state.clips.map((clip) => (
               <ClipCard clip={clip} key={clip.id} onRated={submitRating} votingOpen={state.party.votingOpen} />
             )) : <p className="empty-state">The organizer hasn’t added any clips yet.</p>}
           </section>
-        ) : <Leaderboard clips={state.clips} />}
+        ) : tab === "leaderboard" ? (
+          state.party.revealed
+            ? <Leaderboard clips={state.clips} />
+            : (
+              <div className="reveal-curtain cabin-card">
+                <span className="fireplace" aria-hidden="true">🏆</span>
+                <span className="card-kicker">Scores stay by the fire</span>
+                <h2>{revealLabel(state.party)}</h2>
+                <p>The leaderboard appears when the public clips are revealed.</p>
+              </div>
+            )
+        ) : (
+          <SubmissionManager
+            onState={setState}
+            partySlug={PARTY_SLUG}
+            state={state}
+          />
+        )}
         {error && <p className="form-error" role="alert">{error}</p>}
       </main>
-      <footer>Made for a merry little showdown ✦</footer>
+      <footer>Pour a cocoa, pick your winner, stay cozy ✦</footer>
     </div>
   );
 }
