@@ -14,6 +14,10 @@ export function formatScore(value: number | null): string {
   return value === null ? "—" : value.toFixed(1);
 }
 
+export function formatHiddenScore(value: number | null, scoresRevealed: boolean): string {
+  return scoresRevealed ? formatScore(value) : "—";
+}
+
 export function precisionToSlider(value: number): number {
   return Math.round(value * 10);
 }

@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { formatScore } from "../lib/scoring";
+import { formatHiddenScore, formatScore } from "../lib/scoring";
 import { PartyState } from "../lib/types";
 import { submitterLabel } from "../lib/party";
 
@@ -115,7 +115,7 @@ export default function ShowroomPresenter({
             {!state.party.showroomVotingOpen && (
               <div className="showroom-score">
                 <span>Current average</span>
-                <strong>{formatScore(activeClip.score)}</strong>
+                <strong>{formatHiddenScore(activeClip.score, state.party.scoresRevealed)}</strong>
               </div>
             )}
             <button

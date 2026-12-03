@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isValidScore, SCORE_STEP_VALUES, formatScore } from "./scoring";
+import { isValidScore, SCORE_STEP_VALUES, formatHiddenScore, formatScore } from "./scoring";
 
 describe("score scale", () => {
   it.each([0, 1, 7, 8, 8.1, 9.9, 10])("accepts %s", (score) => {
@@ -18,5 +18,10 @@ describe("score scale", () => {
   it("formats scores consistently", () => {
     expect(formatScore(8)).toBe("8.0");
     expect(formatScore(null)).toBe("—");
+  });
+
+  it("keeps organizer-visible aggregates hidden until reveal", () => {
+    expect(formatHiddenScore(8.7, false)).toBe("—");
+    expect(formatHiddenScore(8.7, true)).toBe("8.7");
   });
 });

@@ -4,7 +4,7 @@ import RehearsalShowroom from "./components/RehearsalShowroom";
 import ShowroomPresenter from "./components/ShowroomPresenter";
 import SubmissionManager from "./components/SubmissionManager";
 import { canRateClip, localDateTimeValue, revealLabel, submitterLabel } from "./lib/party";
-import { formatScore } from "./lib/scoring";
+import { formatHiddenScore, formatScore } from "./lib/scoring";
 import { supabase, supabaseConfigured } from "./lib/supabase";
 import { Clip, PartyState, Tab } from "./lib/types";
 import { parseYouTubeId } from "./lib/youtube";
@@ -413,10 +413,10 @@ function Admin({ onBack }: { onBack: () => void }) {
         <section className="admin-panel score-reveal-panel">
           <div>
             <span className="card-kicker">Score curtain</span>
-            <h2>{state.party.scoresRevealed ? "Scores and rankings are public" : "Scores are hidden from guests"}</h2>
+            <h2>{state.party.scoresRevealed ? "Scores and rankings are public" : "Scores are hidden from everyone"}</h2>
             <p>
-              Guests can always see vote counts and a Top 10 badge. Reveal this separately
-              when the party is ready for the ranking.
+              Organizer and guest screens see vote counts and a Top 10 badge, but no averages or
+              placing. Reveal scores and rankings together when the party is ready.
             </p>
           </div>
           <button
@@ -510,7 +510,7 @@ function Admin({ onBack }: { onBack: () => void }) {
                   <small>
                     {clip.voteCount} {clip.voteCount === 1 ? "score" : "scores"}
                     {" · "}
-                    Average {formatScore(clip.score)}
+                    Average {formatHiddenScore(clip.score, state.party.scoresRevealed)}
                   </small>
                 </div>
                 <div className="admin-clip-actions">
