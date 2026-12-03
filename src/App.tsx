@@ -97,6 +97,7 @@ function ClipCard({
           disabled={!ratingOpen}
           onSave={(score) => onRated(clip.id, score)}
           previouslySubmitted={clip.myRating !== null}
+          rehearsal
           value={clip.myRating}
           comments={comments}
         />
