@@ -172,6 +172,7 @@ export default function RehearsalShowroom({
                 disabled={!votingOpen}
                 onSave={async (score) => addScore(score)}
                 previouslySubmitted={false}
+                rehearsal
                 value={null}
               />
             </div>

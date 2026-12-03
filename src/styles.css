@@ -760,6 +760,19 @@ footer { padding: 32px 0 0; text-align: center; color: #93978f; font-size: .74re
   border: 1px solid #d7bf98;
   border-radius: 12px;
 }
+.rehearsal-rating { gap: 16px; text-align: center; }
+.rehearsal-stars strong { color: var(--pine); font-size: clamp(2.8rem, 8vw, 4.2rem); line-height: 1; }
+.rehearsal-stars > span { color: var(--muted); font-size: 1rem; font-weight: 800; margin-left: 4px; }
+.rehearsal-stars > div { display: flex; justify-content: center; gap: 2px; margin-top: 7px; }
+.rehearsal-stars > div span { color: #d5c6aa; font-size: clamp(.9rem, 3vw, 1.25rem); }
+.rehearsal-stars > div span.filled { color: #e0a51e; text-shadow: 0 1px 8px rgb(224 165 30 / 35%); }
+.rehearsal-rating input[type="range"] {
+  width: 100%;
+  min-height: 34px;
+  accent-color: var(--red);
+  cursor: pointer;
+}
+.rehearsal-comment-placeholder { color: var(--muted); font-size: .78rem; margin: 0; }
 
 @media (max-width: 900px) {
   .showroom-stage { grid-template-columns: 1fr; min-height: 0; }

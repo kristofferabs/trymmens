@@ -3,6 +3,7 @@ import {
   formatScore,
   isValidScore,
   precisionToSlider,
+  SCORE_STEP_VALUES,
   sliderToPrecision,
 } from "../lib/scoring";
 import { ratingCommentFor } from "../lib/rating-comments";
@@ -14,6 +15,7 @@ type OverallRatingProps = {
   onSave: (score: number) => Promise<void>;
   previouslySubmitted: boolean;
   comments: RatingComment[];
+  rehearsal?: boolean;
 };
 
 const QUICK_SCORE_VIBES = [
@@ -33,6 +35,7 @@ export default function OverallRating({
   onSave,
   previouslySubmitted,
   comments,
+  rehearsal = false,
 }: OverallRatingProps) {
   const [score, setScore] = useState<number | null>(value);
   const [saving, setSaving] = useState(false);
@@ -47,6 +50,9 @@ export default function OverallRating({
   );
   const votingComment =
     score === null ? null : ratingCommentFor(comments, score, "votingComment");
+  const scoreIndex = score === null
+    ? 0
+    : SCORE_STEP_VALUES.findIndex((value) => value === score);
 
   const save = async () => {
     if (score === null || !isValidScore(score)) return;
@@ -68,6 +74,48 @@ export default function OverallRating({
       setSaving(false);
     }
   };
+
+  if (rehearsal) {
+    return (
+      <div className="overall-rating rehearsal-rating">
+        <div className="rehearsal-stars" aria-live="polite">
+          <strong>{score === null ? "0.0" : formatScore(score)}</strong>
+          <span>/ 10</span>
+          <div aria-hidden="true">
+            {Array.from({ length: 10 }, (_, index) => (
+              <span className={index < Math.round(score ?? 0) ? "filled" : ""} key={index}>★</span>
+            ))}
+          </div>
+        </div>
+        <input
+          aria-label="Demo score from 0 to 10"
+          aria-valuetext={score === null ? "No score selected" : formatScore(score)}
+          disabled={disabled || saving}
+          max={SCORE_STEP_VALUES.length - 1}
+          min={0}
+          onChange={(event) => setScore(SCORE_STEP_VALUES[Number(event.target.value)])}
+          step={1}
+          type="range"
+          value={Math.max(0, scoreIndex)}
+        />
+        {votingComment ? (
+          <p className="voting-comment" role="status">“{votingComment}”</p>
+        ) : (
+          <p className="rehearsal-comment-placeholder">Move the slider to reveal the shout-out.</p>
+        )}
+        <button
+          className="primary-button"
+          disabled={disabled || saving || score === null || !isValidScore(score)}
+          onClick={save}
+          type="button"
+        >
+          {saving ? "Saving demo score…" : "Submit demo score"}
+        </button>
+        {message && <p className="status-note" role="status">{message}</p>}
+        {error && <p className="form-error" role="alert">{error}</p>}
+      </div>
+    );
+  }
 
   return (
     <div className="overall-rating">
