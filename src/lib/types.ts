@@ -1,9 +1,3 @@
-export type Rating = {
-  funny: number;
-  creative: number;
-  christmas: number;
-};
-
 export type Clip = {
   id: string;
   title: string;
@@ -11,7 +5,8 @@ export type Clip = {
   position: number;
   voteCount: number;
   score: number | null;
-  myRating: Rating | null;
+  isTopTen: boolean;
+  myRating: number | null;
   isPublic: boolean;
   publishedAt: string | null;
   submitterName: string | null;
@@ -26,12 +21,22 @@ export type Party = {
   votingOpen: boolean;
   revealAt: string | null;
   revealed: boolean;
+  mode: "async" | "showroom";
+  activeClipId: string | null;
+  showroomVotingOpen: boolean;
+  scoresRevealed: boolean;
 };
 
 export type PartyState = {
   party: Party;
   clips: Clip[];
   mySubmissions: Clip[];
+  publisherStats: PublisherStat[];
 };
 
-export type Tab = "clips" | "leaderboard" | "submissions";
+export type PublisherStat = {
+  name: string;
+  clipCount: number;
+};
+
+export type Tab = "clips" | "leaderboard" | "submissions" | "publishers";

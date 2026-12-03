@@ -1,6 +1,6 @@
 # Christmas Clip Party
 
-A mobile-first, password-only party app for watching a curated set of YouTube clips, rating each clip on three parameters, and displaying a live leaderboard.
+A mobile-first, password-only party app for collecting YouTube clips, coordinating a live showroom, rating clips on a 0–10 scale, and staging a dramatic leaderboard reveal.
 
 ## Architecture
 
@@ -10,6 +10,10 @@ A mobile-first, password-only party app for watching a curated set of YouTube cl
 - **Video:** privacy-enhanced `youtube-nocookie.com` embeds.
 - **Submissions:** each anonymous participant can keep private drafts and explicitly publish clips with an optional nickname.
 - **Reveal curtain:** a single organizer-controlled time keeps every public video and leaderboard hidden until the party starts.
+- **Score curtain:** vote counts and a Top 10 badge may be visible while exact averages and placing remain hidden until the organizer reveals the leaderboard.
+- **Showroom:** the organizer controls lineup order, the active clip, and a manual phone-rating window while presenting the video on a big screen.
+- **Contributors:** a public count page shows each contributor and how many clips they have published.
+- **Rehearsal:** an organizer-only local simulation can run the showroom, demo rating flow, and score reveal without saving or changing real votes.
 
 ## One-time setup
 
@@ -18,6 +22,8 @@ A mobile-first, password-only party app for watching a curated set of YouTube cl
 Open **Authentication → Providers** in the Supabase dashboard and enable **Anonymous sign-ins**.
 
 The GitHub integration applies files under `supabase/migrations` to connected preview branches. Apply the existing migration to production through the Supabase migration/SQL workflow, then initialize the party from the SQL Editor:
+
+> The 0–10 showroom migration intentionally deletes legacy three-category ratings. Export or close voting first if those old scores need to be recorded elsewhere. Clips, participants, submissions, and lineup order are preserved.
 
 ```sql
 select public.initialize_party(
@@ -61,8 +67,14 @@ Open the deployed site, choose **Organizer? Open controls**, and add the selecte
 - Guests can add a private draft, preview it, and make it public from **My clips**.
 - The organizer can set a party-wide reveal time. Before that time, public videos and ratings are not returned to other participants.
 - Submitted clips lock after reveal to protect ratings; drafts can still be edited and published.
-- Every guest can submit one rating per clip and change it while voting is open.
-- Overall score is the average of Funny, Creative, and Christmas Spirit.
+- Every guest can submit one overall score per clip and change it while voting is open.
+- Scores use whole numbers from 0–7, then 0.1 increments from 8.0–10.0.
+- Async mode allows all revealed clips to be rated. Showroom mode permits only the active clip while its organizer-controlled rating window is open.
+- The organizer can reset one clip's scores or all scores after explicit confirmation.
+- Contributors can edit their own titles, names, and links while scores remain hidden. Changing a scored video URL requires resetting that clip's scores.
+- The organizer can edit any contribution; private drafts remain excluded from contributor totals.
+- Exact scores remain private until the separate score reveal; vote counts and Top 10 status can remain visible.
+- Revealing the leaderboard animates rankings from the bottom toward first place.
 - Leaderboard order is overall score, then vote count.
 - Closing voting in the organizer room freezes participant ratings.
 

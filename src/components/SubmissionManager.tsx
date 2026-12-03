@@ -1,5 +1,5 @@
 import { FormEvent, useMemo, useState } from "react";
-import { canModifySubmission, revealLabel } from "../lib/party";
+import { canChangePublication, canEditSubmission, revealLabel } from "../lib/party";
 import { supabase } from "../lib/supabase";
 import { Clip, PartyState } from "../lib/types";
 import { parseYouTubeId } from "../lib/youtube";
@@ -76,12 +76,21 @@ export default function SubmissionManager({
       return;
     }
 
+    const original = state.mySubmissions.find((clip) => clip.id === editingId);
+    const videoChanged = Boolean(original && original.youtubeId !== youtubeId);
+    if (videoChanged
+        && original!.voteCount > 0
+        && !window.confirm("Changing this YouTube video will reset every score currently on the clip. Continue?")) {
+      return;
+    }
+
     const saved = await updateState("save_my_clip", {
       p_slug: partySlug,
       p_clip_id: editingId,
       p_title: title,
       p_youtube_id: youtubeId,
       p_submitter_name: nickname,
+      p_reset_ratings: videoChanged && original!.voteCount > 0,
     });
     if (saved) {
       resetForm();
@@ -192,7 +201,8 @@ export default function SubmissionManager({
             <p>No clips warming by the fire yet.</p>
           </div>
         ) : state.mySubmissions.map((clip) => {
-          const canModify = canModifySubmission(clip, state.party);
+          const canEdit = canEditSubmission(state.party);
+          const canChange = canChangePublication(clip, state.party);
           const status = !clip.isPublic
             ? "Private draft"
             : state.party.revealed
@@ -216,10 +226,10 @@ export default function SubmissionManager({
                   {clip.isPublic && state.party.revealed ? ` · ${clip.voteCount} votes` : ""}
                 </span>
                 <div className="submission-actions">
-                  {canModify && (
+                  {canEdit && (
                     <button disabled={busy} onClick={() => edit(clip)} type="button">Edit</button>
                   )}
-                  {canModify && (
+                  {canChange && (
                     <button
                       className={clip.isPublic ? "" : "publish-action"}
                       disabled={busy}
@@ -229,13 +239,13 @@ export default function SubmissionManager({
                       {clip.isPublic ? "Make private" : "Make public"}
                     </button>
                   )}
-                  {canModify && (
+                  {canChange && (
                     <button className="delete-action" disabled={busy} onClick={() => void remove(clip)} type="button">
                       Delete
                     </button>
                   )}
                 </div>
-                {!canModify && <p className="locked-note">The clip is locked after reveal.</p>}
+                {!canEdit && <p className="locked-note">Editing is locked after the final score reveal.</p>}
               </div>
             </article>
           );

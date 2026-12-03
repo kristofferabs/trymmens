@@ -12,6 +12,24 @@ export function canModifySubmission(
   return !clip.isPublic || !party.revealAt || !isPartyRevealed(party, now);
 }
 
+export function canEditSubmission(party: Party): boolean {
+  return !party.scoresRevealed;
+}
+
+export function canChangePublication(
+  clip: Clip,
+  party: Party,
+  now = new Date(),
+): boolean {
+  return !party.scoresRevealed && canModifySubmission(clip, party, now);
+}
+
+export function canRateClip(party: Party, clipId: string, now = new Date()): boolean {
+  if (!party.votingOpen || !isPartyRevealed(party, now)) return false;
+  if (party.mode === "async") return true;
+  return party.activeClipId === clipId && party.showroomVotingOpen;
+}
+
 export function revealLabel(party: Party, now = new Date()): string {
   if (isPartyRevealed(party, now)) return "The clips are live";
   const revealAt = new Date(party.revealAt!);
