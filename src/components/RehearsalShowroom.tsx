@@ -148,6 +148,13 @@ export default function RehearsalShowroom({
               <strong>{activeScores.length}</strong>
               <small>practice scores submitted</small>
             </div>
+            <button
+              className={videoStarted ? "secondary-button" : "primary-button"}
+              onClick={() => setVideoStarted((current) => !current)}
+              type="button"
+            >
+              {videoStarted ? "↩ Show title intro again" : "▶ Start rehearsal clip"}
+            </button>
             {!votingOpen && (
               <div className="showroom-score">
                 <span>Rehearsal average</span>
