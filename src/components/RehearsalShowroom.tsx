@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import OverallRating from "./OverallRating";
 import { formatScore } from "../lib/scoring";
 import { PartyState } from "../lib/types";
 import { submitterLabel } from "../lib/party";
@@ -10,8 +11,6 @@ type RehearsalShowroomProps = {
   onExit: () => void;
   comments: RatingComment[];
 };
-
-const SAMPLE_SCORES = [0, 4, 6, 7, 8, 8.5, 9, 9.5, 10];
 
 export default function RehearsalShowroom({
   state,
@@ -148,14 +147,14 @@ export default function RehearsalShowroom({
               {votingOpen ? "Close demo rating" : "Open demo rating"}
             </button>
             <div className="demo-vote-panel">
-              <span>Pretend a guest scores this clip</span>
-              <div className="demo-score-grid">
-                {SAMPLE_SCORES.map((score) => (
-                  <button disabled={!votingOpen} key={score} onClick={() => addScore(score)} type="button">
-                    {formatScore(score)}
-                  </button>
-                ))}
-              </div>
+              <span>Pretend guest phone · use the real rating controls</span>
+              <OverallRating
+                comments={comments}
+                disabled={!votingOpen}
+                onSave={async (score) => addScore(score)}
+                previouslySubmitted={false}
+                value={null}
+              />
             </div>
             <div className="showroom-navigation">
               <button className="secondary-button" disabled={activeIndex === 0} onClick={() => move(-1)} type="button">

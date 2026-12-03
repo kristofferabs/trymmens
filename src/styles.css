@@ -709,17 +709,12 @@ footer { padding: 32px 0 0; text-align: center; color: #93978f; font-size: .74re
 .showroom-return { display: block; margin: 20px auto 0; }
 .rehearsal .demo-vote-panel { display: grid; gap: 9px; padding-top: 4px; }
 .demo-vote-panel > span { color: var(--muted); font-size: .74rem; font-weight: 800; }
-.demo-score-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.demo-score-grid button {
-  min-height: 36px;
-  color: var(--pine);
-  background: #efe1c6;
-  border: 1px solid #cdb58f;
-  border-radius: 8px;
-  font-weight: 800;
-  cursor: pointer;
+.rehearsal .demo-vote-panel .overall-rating {
+  padding: 14px;
+  background: #fff9ed;
+  border: 1px solid #d7bf98;
+  border-radius: 12px;
 }
-.demo-score-grid button:disabled { cursor: not-allowed; opacity: .42; }
 
 @media (max-width: 900px) {
   .showroom-stage { grid-template-columns: 1fr; min-height: 0; }
