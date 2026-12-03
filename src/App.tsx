@@ -6,8 +6,9 @@ import ShowroomPresenter from "./components/ShowroomPresenter";
 import SubmissionManager from "./components/SubmissionManager";
 import { canRateClip, localDateTimeValue, revealLabel, submitterLabel } from "./lib/party";
 import { formatHiddenScore, formatScore } from "./lib/scoring";
+import { ratingCommentFor } from "./lib/rating-comments";
 import { supabase, supabaseConfigured } from "./lib/supabase";
-import { Clip, PartyState, Tab } from "./lib/types";
+import { Clip, PartyState, RatingComment, Tab } from "./lib/types";
 import { parseYouTubeId } from "./lib/youtube";
 
 const PARTY_SLUG = import.meta.env.VITE_PARTY_SLUG || "trymmens";
@@ -34,11 +35,13 @@ function ClipCard({
   ratingOpen,
   presentationMode,
   onRated,
+  comments,
 }: {
   clip: Clip;
   ratingOpen: boolean;
   presentationMode: boolean;
   onRated: (id: string, score: number) => Promise<void>;
+  comments: RatingComment[];
 }) {
   return (
     <article className="clip-card">
@@ -84,11 +87,17 @@ function ClipCard({
             <span>{clip.voteCount} {clip.voteCount === 1 ? "vote" : "votes"}</span>
           </div>
         </div>
+        {clip.score !== null && (
+          <p className="score-comment">
+            {ratingCommentFor(comments, clip.score, "scoringComment")}
+          </p>
+        )}
         <OverallRating
           disabled={!ratingOpen}
           onSave={(score) => onRated(clip.id, score)}
           previouslySubmitted={clip.myRating !== null}
           value={clip.myRating}
+          comments={comments}
         />
         {!ratingOpen && (
           <p className="status-note">
@@ -100,7 +109,7 @@ function ClipCard({
   );
 }
 
-function Leaderboard({ clips }: { clips: Clip[] }) {
+function Leaderboard({ clips, comments }: { clips: Clip[]; comments: RatingComment[] }) {
   const ranked = useMemo(
     () =>
       [...clips].sort(
@@ -128,6 +137,9 @@ function Leaderboard({ clips }: { clips: Clip[] }) {
           <div className="leader-title">
             <h2>{clip.title}</h2>
             <span>{clip.voteCount} {clip.voteCount === 1 ? "vote" : "votes"}</span>
+            {clip.score !== null && (
+              <p>{ratingCommentFor(comments, clip.score, "scoringComment")}</p>
+            )}
           </div>
           <strong className="leader-score">{formatScore(clip.score)}</strong>
         </div>
@@ -179,6 +191,16 @@ function Admin({ onBack }: { onBack: () => void }) {
   const [rehearsalOpen, setRehearsalOpen] = useState(false);
   const [editingClipId, setEditingClipId] = useState<string | null>(null);
   const [contributorName, setContributorName] = useState("");
+  const [ratingComments, setRatingComments] = useState<RatingComment[]>([]);
+
+  const loadRatingComments = async () => {
+    const { data, error: commentsError } = await supabase.rpc("admin_get_rating_comments", {
+      p_slug: PARTY_SLUG,
+      p_secret: secret,
+    });
+    if (commentsError) throw commentsError;
+    setRatingComments(data as RatingComment[]);
+  };
 
   const manage = async (
     action: string,
@@ -204,6 +226,7 @@ function Admin({ onBack }: { onBack: () => void }) {
       setState(nextState);
       if (action === "get_state") {
         setRevealAt(localDateTimeValue(nextState.party.revealAt));
+        await loadRatingComments();
       }
       return true;
     } catch (cause) {
@@ -305,11 +328,31 @@ function Admin({ onBack }: { onBack: () => void }) {
     if (!window.confirm("This is the final confirmation. Delete every party score?")) return;
     await manage("reset_all_ratings");
   };
+  const saveRatingComment = async (comment: RatingComment) => {
+    setBusy(true);
+    setError("");
+    try {
+      const { data, error: rpcError } = await supabase.rpc("admin_save_rating_comment", {
+        p_slug: PARTY_SLUG,
+        p_secret: secret,
+        p_score: comment.score,
+        p_voting_comment: comment.votingComment,
+        p_scoring_comment: comment.scoringComment,
+      });
+      if (rpcError) throw rpcError;
+      setRatingComments(data as RatingComment[]);
+    } catch (cause) {
+      setError(errorMessage(cause));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   if (showroomOpen) {
     return (
       <ShowroomPresenter
         busy={busy}
+        comments={ratingComments}
         onAction={(action, payload) => manage(action, payload)}
         onExit={() => setShowroomOpen(false)}
         onRefresh={() => void manage("get_state", {}, true)}
@@ -318,7 +361,13 @@ function Admin({ onBack }: { onBack: () => void }) {
     );
   }
   if (rehearsalOpen) {
-    return <RehearsalShowroom onExit={() => setRehearsalOpen(false)} state={state} />;
+    return (
+      <RehearsalShowroom
+        comments={ratingComments}
+        onExit={() => setRehearsalOpen(false)}
+        state={state}
+      />
+    );
   }
 
   return (
@@ -559,6 +608,51 @@ function Admin({ onBack }: { onBack: () => void }) {
             ))}
           </div>
         </section>
+        <section className="admin-panel rating-comments-panel">
+          <span className="card-kicker">Words for every score</span>
+          <h2>Voting shouts & score summaries</h2>
+          <p>
+            Decimal scores use their whole-number comment: 8.1–8.9 use 8,
+            and 9.1–9.9 use 9.
+          </p>
+          <div className="rating-comment-list">
+            {ratingComments.map((comment) => (
+              <article className="rating-comment-row" key={comment.score}>
+                <strong>{comment.score}</strong>
+                <label>
+                  <span>When voting</span>
+                  <input
+                    maxLength={160}
+                    onChange={(event) => setRatingComments((current) =>
+                      current.map((item) => item.score === comment.score
+                        ? { ...item, votingComment: event.target.value }
+                        : item)
+                    )}
+                    value={comment.votingComment}
+                  />
+                </label>
+                <label>
+                  <span>For the average</span>
+                  <input
+                    maxLength={160}
+                    onChange={(event) => setRatingComments((current) =>
+                      current.map((item) => item.score === comment.score
+                        ? { ...item, scoringComment: event.target.value }
+                        : item)
+                    )}
+                    value={comment.scoringComment}
+                  />
+                </label>
+                <button
+                  className="secondary-button"
+                  disabled={busy}
+                  onClick={() => void saveRatingComment(comment)}
+                  type="button"
+                >Save {comment.score}</button>
+              </article>
+            ))}
+          </div>
+        </section>
         <section className="admin-panel danger-zone">
           <div>
             <span className="card-kicker">Danger zone</span>
@@ -584,6 +678,7 @@ export default function App() {
   const [tab, setTab] = useState<Tab>("clips");
   const [admin, setAdmin] = useState(false);
   const [guideBeforeJoin, setGuideBeforeJoin] = useState(false);
+  const [ratingComments, setRatingComments] = useState<RatingComment[]>([]);
 
   const loadState = useCallback(async (silent = false) => {
     if (!silent) setRefreshing(true);
@@ -602,6 +697,14 @@ export default function App() {
     }
   }, []);
 
+  const loadRatingComments = useCallback(async () => {
+    const { data, error: commentsError } = await supabase.rpc("get_rating_comments", {
+      p_slug: PARTY_SLUG,
+    });
+    if (commentsError) throw commentsError;
+    setRatingComments(data as RatingComment[]);
+  }, []);
+
   useEffect(() => {
     if (!supabaseConfigured || !localStorage.getItem(SESSION_KEY)) return;
     void loadState(true);
@@ -609,10 +712,11 @@ export default function App() {
 
   useEffect(() => {
     if (!state) return;
+    void loadRatingComments().catch((cause) => setError(errorMessage(cause)));
     const interval = state.party.mode === "showroom" ? 3000 : 10000;
     const timer = window.setInterval(() => void loadState(true), interval);
     return () => window.clearInterval(timer);
-  }, [loadState, state]);
+  }, [loadRatingComments, loadState, state]);
 
   const join = async (event: FormEvent) => {
     event.preventDefault();
@@ -774,6 +878,7 @@ export default function App() {
                     onRated={submitRating}
                     presentationMode
                     ratingOpen={canRateShowroom}
+                    comments={ratingComments}
                   />
                   <p className="showroom-lineup-hint">
                     {state.clips.length} clips in the lineup · only the active clip accepts scores
@@ -787,6 +892,7 @@ export default function App() {
                 onRated={submitRating}
                 presentationMode={false}
                 ratingOpen={canRateClip(state.party, clip.id)}
+                comments={ratingComments}
               />
             )) : <p className="empty-state">The organizer hasn’t added any clips yet.</p>}
           </section>
@@ -801,7 +907,7 @@ export default function App() {
               </div>
             )
             : state.party.scoresRevealed
-            ? <Leaderboard clips={state.clips} />
+            ? <Leaderboard clips={state.clips} comments={ratingComments} />
             : (
               <div className="reveal-curtain cabin-card">
                 <span className="fireplace" aria-hidden="true">🏆</span>

@@ -5,12 +5,15 @@ import {
   precisionToSlider,
   sliderToPrecision,
 } from "../lib/scoring";
+import { ratingCommentFor } from "../lib/rating-comments";
+import { RatingComment } from "../lib/types";
 
 type OverallRatingProps = {
   value: number | null;
   disabled: boolean;
   onSave: (score: number) => Promise<void>;
   previouslySubmitted: boolean;
+  comments: RatingComment[];
 };
 
 export default function OverallRating({
@@ -18,6 +21,7 @@ export default function OverallRating({
   disabled,
   onSave,
   previouslySubmitted,
+  comments,
 }: OverallRatingProps) {
   const [score, setScore] = useState<number | null>(value);
   const [saving, setSaving] = useState(false);
@@ -30,6 +34,8 @@ export default function OverallRating({
     () => precisionToSlider(score !== null && score >= 8 ? score : 8),
     [score],
   );
+  const votingComment =
+    score === null ? null : ratingCommentFor(comments, score, "votingComment");
 
   const save = async () => {
     if (score === null || !isValidScore(score)) return;
@@ -58,6 +64,9 @@ export default function OverallRating({
         <span>Your score</span>
         <strong>{score === null ? "—" : formatScore(score)}<small>/10</small></strong>
       </div>
+      {votingComment && (
+        <p className="voting-comment" role="status">“{votingComment}”</p>
+      )}
       <span className="rating-section-label">Quick score</span>
       <div className="score-grid" role="group" aria-label="Overall score from 0 to 7">
         {[0, 1, 2, 3, 4, 5, 6, 7].map((option) => (

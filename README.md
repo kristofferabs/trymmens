@@ -11,6 +11,7 @@ A mobile-first, password-only party app for collecting YouTube clips, coordinati
 - **Submissions:** each anonymous participant can keep private drafts and explicitly publish clips with an optional nickname.
 - **Reveal curtain:** a single organizer-controlled time keeps every public video and leaderboard hidden until the party starts.
 - **Score curtain:** vote counts and a Top 10 badge may be visible while exact averages and placing remain hidden until the organizer reveals the leaderboard.
+- **Score commentary:** each whole score from 0–10 has a database-stored voting shout-out and a separate average-summary comment. Decimal values use their whole-number bucket.
 - **Showroom:** the organizer controls lineup order, the active clip, and a manual phone-rating window while presenting the video on a big screen.
 - **Contributors:** a public count page shows each contributor and how many clips they have published.
 - **Rehearsal:** an organizer-only local simulation can run the showroom, demo rating flow, and score reveal without saving or changing real votes.
@@ -69,6 +70,8 @@ Open the deployed site, choose **Organizer? Open controls**, and add the selecte
 - Submitted clips lock after reveal to protect ratings; drafts can still be edited and published.
 - Every guest can submit one overall score per clip and change it while voting is open.
 - Scores use whole numbers from 0–7, then 0.1 increments from 8.0–10.0.
+- Selecting a score displays its voting comment; revealed averages display the separate score-summary comment.
+- The organizer can edit all 0–10 voting and summary comments in the admin controls without changing code.
 - Async mode allows all revealed clips to be rated. Showroom mode permits only the active clip while its organizer-controlled rating window is open.
 - The organizer can reset one clip's scores or all scores after explicit confirmation.
 - Contributors can edit their own titles, names, and links while scores remain hidden. Changing a scored video URL requires resetting that clip's scores.

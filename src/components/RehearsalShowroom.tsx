@@ -2,10 +2,13 @@ import { useMemo, useState } from "react";
 import { formatScore } from "../lib/scoring";
 import { PartyState } from "../lib/types";
 import { submitterLabel } from "../lib/party";
+import { ratingCommentFor } from "../lib/rating-comments";
+import { RatingComment } from "../lib/types";
 
 type RehearsalShowroomProps = {
   state: PartyState;
   onExit: () => void;
+  comments: RatingComment[];
 };
 
 const SAMPLE_SCORES = [0, 4, 6, 7, 8, 8.5, 9, 9.5, 10];
@@ -13,6 +16,7 @@ const SAMPLE_SCORES = [0, 4, 6, 7, 8, 8.5, 9, 9.5, 10];
 export default function RehearsalShowroom({
   state,
   onExit,
+  comments,
 }: RehearsalShowroomProps) {
   const clips = useMemo(() => state.clips.filter((clip) => clip.isPublic), [state.clips]);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -91,6 +95,9 @@ export default function RehearsalShowroom({
                 <div>
                   <h2>{clip.title}</h2>
                   <span>{scores.length} demo {scores.length === 1 ? "score" : "scores"}</span>
+                  {score !== null && (
+                    <p>{ratingCommentFor(comments, score, "scoringComment")}</p>
+                  )}
                 </div>
                 <strong className="showroom-final-score">{formatScore(score)}</strong>
               </article>
@@ -128,6 +135,9 @@ export default function RehearsalShowroom({
               <div className="showroom-score">
                 <span>Rehearsal average</span>
                 <strong>{formatScore(average(activeScores))}</strong>
+                {average(activeScores) !== null && (
+                  <small>{ratingCommentFor(comments, average(activeScores)!, "scoringComment")}</small>
+                )}
               </div>
             )}
             <button

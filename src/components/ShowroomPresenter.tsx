@@ -2,6 +2,8 @@ import { useEffect } from "react";
 import { formatHiddenScore, formatScore } from "../lib/scoring";
 import { PartyState } from "../lib/types";
 import { submitterLabel } from "../lib/party";
+import { ratingCommentFor } from "../lib/rating-comments";
+import { RatingComment } from "../lib/types";
 
 type ShowroomPresenterProps = {
   state: PartyState;
@@ -9,6 +11,7 @@ type ShowroomPresenterProps = {
   onAction: (action: string, payload?: Record<string, unknown>) => Promise<boolean>;
   onRefresh: () => void;
   onExit: () => void;
+  comments: RatingComment[];
 };
 
 export default function ShowroomPresenter({
@@ -17,6 +20,7 @@ export default function ShowroomPresenter({
   onAction,
   onRefresh,
   onExit,
+  comments,
 }: ShowroomPresenterProps) {
   const activeClip = state.clips.find((clip) => clip.id === state.party.activeClipId);
   const publicClips = state.clips.filter((clip) => clip.isPublic);
@@ -74,6 +78,9 @@ export default function ShowroomPresenter({
                 <div>
                   <h2>{clip.title}</h2>
                   <span>{clip.voteCount} {clip.voteCount === 1 ? "score" : "scores"}</span>
+                  {clip.score !== null && (
+                    <p>{ratingCommentFor(comments, clip.score, "scoringComment")}</p>
+                  )}
                 </div>
                 <strong className="showroom-final-score">{formatScore(clip.score)}</strong>
               </article>
@@ -116,6 +123,9 @@ export default function ShowroomPresenter({
               <div className="showroom-score">
                 <span>Current average</span>
                 <strong>{formatHiddenScore(activeClip.score, state.party.scoresRevealed)}</strong>
+                {activeClip.score !== null && (
+                  <small>{ratingCommentFor(comments, activeClip.score, "scoringComment")}</small>
+                )}
               </div>
             )}
             <button

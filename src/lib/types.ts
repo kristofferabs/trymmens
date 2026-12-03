@@ -39,4 +39,10 @@ export type PublisherStat = {
   clipCount: number;
 };
 
+export type RatingComment = {
+  score: number;
+  votingComment: string;
+  scoringComment: string;
+};
+
 export type Tab = "clips" | "leaderboard" | "submissions" | "publishers" | "guide";
