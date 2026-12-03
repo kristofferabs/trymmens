@@ -159,7 +159,6 @@ export default function RehearsalShowroom({
             )}
             <button
               className={votingOpen ? "danger-button" : "primary-button"}
-              disabled={!videoStarted}
               onClick={() => setVotingOpen((current) => !current)}
               type="button"
             >
