@@ -116,6 +116,8 @@ input::placeholder { color: #9a9e98; }
 .topbar h1 { font-size: 1.65rem; margin: 0; }
 .topbar .eyebrow { margin-bottom: 3px; }
 .topbar .text-button { width: 42px; height: 42px; background: var(--paper); border: 1px solid #ded5c7; border-radius: 50%; }
+.header-actions { display: flex; align-items: center; gap: 7px; }
+.topbar .help-button { color: var(--red); font-size: 1.1rem; }
 .party-progress, .admin-panel {
   padding: 17px;
   color: white;

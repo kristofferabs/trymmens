@@ -710,7 +710,20 @@ export default function App() {
     <div className="app-shell">
       <header className="topbar">
         <div><span className="eyebrow">🌲 Après-ski clip lodge</span><h1>{state.party.name}</h1></div>
-        <button className="text-button" onClick={() => setAdmin(true)} type="button">⚙</button>
+        <div className="header-actions">
+          <button
+            aria-label="How it works"
+            className="text-button help-button"
+            onClick={() => setTab("guide")}
+            type="button"
+          >?</button>
+          <button
+            aria-label="Organizer controls"
+            className="text-button"
+            onClick={() => setAdmin(true)}
+            type="button"
+          >⚙</button>
+        </div>
       </header>
       <main>
         <section className="party-progress">
