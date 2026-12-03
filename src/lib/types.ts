@@ -39,4 +39,4 @@ export type PublisherStat = {
   clipCount: number;
 };
 
-export type Tab = "clips" | "leaderboard" | "submissions" | "publishers";
+export type Tab = "clips" | "leaderboard" | "submissions" | "publishers" | "guide";

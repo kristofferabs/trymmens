@@ -1,5 +1,6 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import OverallRating from "./components/OverallRating";
+import GuidePage from "./components/GuidePage";
 import RehearsalShowroom from "./components/RehearsalShowroom";
 import ShowroomPresenter from "./components/ShowroomPresenter";
 import SubmissionManager from "./components/SubmissionManager";
@@ -582,6 +583,7 @@ export default function App() {
   const [error, setError] = useState("");
   const [tab, setTab] = useState<Tab>("clips");
   const [admin, setAdmin] = useState(false);
+  const [guideBeforeJoin, setGuideBeforeJoin] = useState(false);
 
   const loadState = useCallback(async (silent = false) => {
     if (!silent) setRefreshing(true);
@@ -656,6 +658,11 @@ export default function App() {
 
   if (admin) return <Admin onBack={() => setAdmin(false)} />;
 
+  if (guideBeforeJoin) {
+    const backToJoin = () => setGuideBeforeJoin(false);
+    return <GuidePage backLabel="Back to join" onBack={backToJoin} />;
+  }
+
   if (!state) {
     return (
       <main className="join-screen">
@@ -686,6 +693,9 @@ export default function App() {
         </section>
         <button className="text-button admin-link" onClick={() => setAdmin(true)} type="button">
           Organizer? Open controls
+        </button>
+        <button className="text-button guide-link" onClick={() => setGuideBeforeJoin(true)} type="button">
+          How the party works →
         </button>
       </main>
     );
@@ -724,6 +734,7 @@ export default function App() {
           <button className={tab === "leaderboard" ? "active" : ""} onClick={() => setTab("leaderboard")} type="button">🏆 Leaderboard</button>
           <button className={tab === "submissions" ? "active" : ""} onClick={() => setTab("submissions")} type="button">➕ My clips</button>
           <button className={tab === "publishers" ? "active" : ""} onClick={() => setTab("publishers")} type="button">🛷 Contributors</button>
+          <button className={tab === "guide" ? "active" : ""} onClick={() => setTab("guide")} type="button">❔ How it works</button>
         </nav>
         {tab === "clips" ? (
           <section className="clip-list">
@@ -792,8 +803,10 @@ export default function App() {
             partySlug={PARTY_SLUG}
             state={state}
           />
-        ) : (
+        ) : tab === "publishers" ? (
           <PublisherLeaderboard state={state} />
+        ) : (
+          <GuidePage />
         )}
         {error && <p className="form-error" role="alert">{error}</p>}
       </main>
