@@ -16,6 +16,17 @@ type OverallRatingProps = {
   comments: RatingComment[];
 };
 
+const QUICK_SCORE_VIBES = [
+  { score: 0, icon: "💀", label: "Cabin disaster" },
+  { score: 1, icon: "🧊", label: "Cold" },
+  { score: 2, icon: "😬", label: "Awkward" },
+  { score: 3, icon: "🤨", label: "Questionable" },
+  { score: 4, icon: "🙂", label: "Okay" },
+  { score: 5, icon: "🎄", label: "Cozy" },
+  { score: 6, icon: "🔥", label: "Heating up" },
+  { score: 7, icon: "🎉", label: "Party" },
+];
+
 export default function OverallRating({
   value,
   disabled,
@@ -67,10 +78,11 @@ export default function OverallRating({
       {votingComment && (
         <p className="voting-comment" role="status">“{votingComment}”</p>
       )}
-      <span className="rating-section-label">Quick score</span>
+      <span className="rating-section-label">Pick your vibe</span>
       <div className="score-grid" role="group" aria-label="Overall score from 0 to 7">
-        {[0, 1, 2, 3, 4, 5, 6, 7].map((option) => (
+        {QUICK_SCORE_VIBES.map(({ score: option, icon, label }) => (
           <button
+            aria-label={`${option} out of 10 — ${label}`}
             aria-pressed={score === option}
             className={score === option ? "score-option active" : "score-option"}
             disabled={disabled || saving}
@@ -78,14 +90,16 @@ export default function OverallRating({
             onClick={() => setScore(option)}
             type="button"
           >
-            {option}
+            <span aria-hidden="true">{icon}</span>
+            <strong>{option}</strong>
+            <small>{label}</small>
           </button>
         ))}
       </div>
       <div className="precision-score">
         <div className="precision-heading">
-          <span className="rating-section-label">The good stuff</span>
-          <span>8.0–10.0</span>
+          <span className="rating-section-label">🔥 Après-ski finale</span>
+          <span>8.0–10.0 · 0.1 steps</span>
         </div>
         <input
           aria-label="Precision score from 8.0 to 10.0"

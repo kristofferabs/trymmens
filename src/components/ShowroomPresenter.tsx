@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { formatHiddenScore, formatScore } from "../lib/scoring";
 import { PartyState } from "../lib/types";
 import { submitterLabel } from "../lib/party";
@@ -23,11 +23,16 @@ export default function ShowroomPresenter({
   comments,
 }: ShowroomPresenterProps) {
   const activeClip = state.clips.find((clip) => clip.id === state.party.activeClipId);
+  const [videoStarted, setVideoStarted] = useState(false);
   const publicClips = state.clips.filter((clip) => clip.isPublic);
   const activeIndex = activeClip ? publicClips.findIndex((clip) => clip.id === activeClip.id) : -1;
   const rankedClips = [...publicClips].sort(
     (a, b) => (b.score ?? -1) - (a.score ?? -1) || b.voteCount - a.voteCount,
   );
+
+  useEffect(() => {
+    setVideoStarted(false);
+  }, [activeClip?.id]);
 
   useEffect(() => {
     const timer = window.setInterval(onRefresh, 3000);
@@ -96,13 +101,25 @@ export default function ShowroomPresenter({
       ) : activeClip ? (
         <section className="showroom-stage">
           <div className="showroom-video">
-            <iframe
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-              allowFullScreen
-              referrerPolicy="strict-origin-when-cross-origin"
-              src={`https://www.youtube-nocookie.com/embed/${activeClip.youtubeId}?rel=0`}
-              title={activeClip.title}
-            />
+            {videoStarted ? (
+              <iframe
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowFullScreen
+                referrerPolicy="strict-origin-when-cross-origin"
+                src={`https://www.youtube-nocookie.com/embed/${activeClip.youtubeId}?autoplay=1&rel=0`}
+                title={activeClip.title}
+              />
+            ) : (
+              <div className="showroom-clip-intro">
+                <span className="card-kicker">Up next in the lodge</span>
+                <h1>{activeClip.title}</h1>
+                {activeClip.description && <p>{activeClip.description}</p>}
+                <div className="intro-pines" aria-hidden="true">🌲 🔥 🌲</div>
+                <button className="primary-button" onClick={() => setVideoStarted(true)} type="button">
+                  ▶ Start the clip
+                </button>
+              </div>
+            )}
           </div>
           <div className="showroom-sidebar">
             <span className="card-kicker">
@@ -130,7 +147,7 @@ export default function ShowroomPresenter({
             )}
             <button
               className={state.party.showroomVotingOpen ? "danger-button" : "primary-button"}
-              disabled={busy || !state.party.votingOpen}
+              disabled={busy || !state.party.votingOpen || !videoStarted}
               onClick={() => void onAction(
                 state.party.showroomVotingOpen
                   ? "close_showroom_rating"

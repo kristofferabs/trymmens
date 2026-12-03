@@ -25,6 +25,7 @@ const party: Party = {
 const clip: Clip = {
   id: "clip",
   title: "Clip",
+  description: "",
   youtubeId: "dQw4w9WgXcQ",
   position: 1,
   voteCount: 0,

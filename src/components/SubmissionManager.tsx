@@ -25,6 +25,7 @@ export default function SubmissionManager({
 }: SubmissionManagerProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
   const [youtubeUrl, setYoutubeUrl] = useState("");
   const [nickname, setNickname] = useState("");
   const [busy, setBusy] = useState(false);
@@ -35,6 +36,7 @@ export default function SubmissionManager({
   const resetForm = () => {
     setEditingId(null);
     setTitle("");
+    setDescription("");
     setYoutubeUrl("");
     setNickname("");
   };
@@ -42,6 +44,7 @@ export default function SubmissionManager({
   const edit = (clip: Clip) => {
     setEditingId(clip.id);
     setTitle(clip.title);
+    setDescription(clip.description ?? "");
     setYoutubeUrl(`https://youtu.be/${clip.youtubeId}`);
     setNickname(clip.submitterName ?? "");
     setError("");
@@ -91,6 +94,7 @@ export default function SubmissionManager({
       p_youtube_id: youtubeId,
       p_submitter_name: nickname,
       p_reset_ratings: videoChanged && original!.voteCount > 0,
+      p_description: description,
     });
     if (saved) {
       resetForm();
@@ -160,6 +164,15 @@ export default function SubmissionManager({
           placeholder="Sven from accounting"
           value={nickname}
         />
+        <label htmlFor="submission-description">Intro text <span className="optional">(optional)</span></label>
+        <textarea
+          id="submission-description"
+          maxLength={500}
+          onChange={(event) => setDescription(event.target.value)}
+          placeholder="Set the scene before the clip starts…"
+          rows={3}
+          value={description}
+        />
         <label htmlFor="submission-url">YouTube URL or video ID</label>
         <input
           id="submission-url"
@@ -221,6 +234,7 @@ export default function SubmissionManager({
                   {status}
                 </span>
                 <h3>{clip.title}</h3>
+                {clip.description && <p className="submission-description">{clip.description}</p>}
                 <span className="submission-meta">
                   {clip.submitterName ? `By ${clip.submitterName}` : "Anonymous guest"}
                   {clip.isPublic && state.party.revealed ? ` · ${clip.voteCount} votes` : ""}

@@ -9,12 +9,13 @@ A mobile-first, password-only party app for collecting YouTube clips, coordinati
 - **Identity:** Supabase anonymous auth gives each browser a random participant ID; guests only enter the shared party password.
 - **Video:** privacy-enhanced `youtube-nocookie.com` embeds.
 - **Submissions:** each anonymous participant can keep private drafts and explicitly publish clips with an optional nickname.
+- **Clip intros:** each contribution can include an optional 500-character description, editable by the contributor or organizer and shown before showroom playback.
 - **Reveal curtain:** a single organizer-controlled time keeps every public video and leaderboard hidden until the party starts.
 - **Score curtain:** vote counts and a Top 10 badge may be visible while exact averages and placing remain hidden until the organizer reveals the leaderboard.
 - **Score commentary:** each whole score from 0–10 has a database-stored voting shout-out and a separate average-summary comment. Decimal values use their whole-number bucket.
 - **Showroom:** the organizer controls lineup order, the active clip, and a manual phone-rating window while presenting the video on a big screen.
 - **Contributors:** a public count page shows each contributor and how many clips they have published.
-- **Rehearsal:** an organizer-only local simulation can run the showroom, demo rating flow, and score reveal without saving or changing real votes.
+- **Rehearsal:** an organizer-only local simulation uses the real rating interface and database comments while demo scores never change real votes.
 
 ## One-time setup
 

@@ -1,6 +1,7 @@
 export type Clip = {
   id: string;
   title: string;
+  description: string;
   youtubeId: string;
   position: number;
   voteCount: number;

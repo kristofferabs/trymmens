@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import OverallRating from "./OverallRating";
 import { formatScore } from "../lib/scoring";
 import { PartyState } from "../lib/types";
@@ -23,9 +23,14 @@ export default function RehearsalShowroom({
   const [scoresRevealed, setScoresRevealed] = useState(false);
   const [ratings, setRatings] = useState<Record<string, number[]>>({});
   const activeClip = clips[activeIndex];
+  const [videoStarted, setVideoStarted] = useState(false);
   const activeScores = activeClip ? ratings[activeClip.id] ?? [] : [];
   const average = (scores: number[]) =>
     scores.length ? scores.reduce((sum, score) => sum + score, 0) / scores.length : null;
+
+  useEffect(() => {
+    setVideoStarted(false);
+  }, [activeClip?.id]);
 
   const addScore = (score: number) => {
     if (!activeClip || !votingOpen) return;
@@ -44,6 +49,7 @@ export default function RehearsalShowroom({
     setActiveIndex(0);
     setVotingOpen(false);
     setScoresRevealed(false);
+    setVideoStarted(false);
   };
 
   const move = (direction: 1 | -1) => {
@@ -109,13 +115,25 @@ export default function RehearsalShowroom({
       ) : activeClip ? (
         <section className="showroom-stage">
           <div className="showroom-video">
-            <iframe
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-              allowFullScreen
-              referrerPolicy="strict-origin-when-cross-origin"
-              src={`https://www.youtube-nocookie.com/embed/${activeClip.youtubeId}?rel=0`}
-              title={activeClip.title}
-            />
+            {videoStarted ? (
+              <iframe
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowFullScreen
+                referrerPolicy="strict-origin-when-cross-origin"
+                src={`https://www.youtube-nocookie.com/embed/${activeClip.youtubeId}?autoplay=1&rel=0`}
+                title={activeClip.title}
+              />
+            ) : (
+              <div className="showroom-clip-intro">
+                <span className="card-kicker">Rehearsal intro</span>
+                <h1>{activeClip.title}</h1>
+                {activeClip.description && <p>{activeClip.description}</p>}
+                <div className="intro-pines" aria-hidden="true">🌲 🔥 🌲</div>
+                <button className="primary-button" onClick={() => setVideoStarted(true)} type="button">
+                  ▶ Start rehearsal clip
+                </button>
+              </div>
+            )}
           </div>
           <div className="showroom-sidebar">
             <span className="card-kicker">Rehearsal clip {activeIndex + 1} of {clips.length}</span>
@@ -141,6 +159,7 @@ export default function RehearsalShowroom({
             )}
             <button
               className={votingOpen ? "danger-button" : "primary-button"}
+              disabled={!videoStarted}
               onClick={() => setVotingOpen((current) => !current)}
               type="button"
             >

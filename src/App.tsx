@@ -73,6 +73,7 @@ function ClipCard({
           <div>
             <span className="eyebrow">Clip {clip.position}</span>
             <h2>{clip.title}</h2>
+            {clip.description && <p className="clip-description">{clip.description}</p>}
             <span className="submitter">
               {clip.submittedByParticipant
                 ? `Submitted by ${submitterLabel(clip.submitterName)}`
@@ -183,6 +184,7 @@ function Admin({ onBack }: { onBack: () => void }) {
   const [secret, setSecret] = useState("");
   const [state, setState] = useState<PartyState | null>(null);
   const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
   const [youtubeUrl, setYoutubeUrl] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -251,24 +253,38 @@ function Admin({ onBack }: { onBack: () => void }) {
         && !window.confirm("Changing this YouTube video will reset every score on the clip. Continue?")) {
       return;
     }
-    const saved = await manage("save_clip", {
-      id: editingClipId,
-      title: title.trim(),
-      youtubeId,
-      submitterName: contributorName,
-      resetRatings: videoChanged && original!.voteCount > 0,
-    });
-    if (saved) {
+    setBusy(true);
+    setError("");
+    try {
+      await getAnonymousSession();
+      const { data, error: rpcError } = await supabase.rpc("admin_save_contribution", {
+        p_slug: PARTY_SLUG,
+        p_secret: secret,
+        p_clip_id: editingClipId,
+        p_title: title.trim(),
+        p_youtube_id: youtubeId,
+        p_submitter_name: contributorName,
+        p_description: description,
+        p_reset_ratings: videoChanged && original!.voteCount > 0,
+      });
+      if (rpcError) throw rpcError;
+      setState(data as PartyState);
       setEditingClipId(null);
       setTitle("");
+      setDescription("");
       setYoutubeUrl("");
       setContributorName("");
+    } catch (cause) {
+      setError(errorMessage(cause));
+    } finally {
+      setBusy(false);
     }
   };
 
   const editClip = (clip: Clip) => {
     setEditingClipId(clip.id);
     setTitle(clip.title);
+    setDescription(clip.description ?? "");
     setYoutubeUrl(`https://youtu.be/${clip.youtubeId}`);
     setContributorName(clip.submitterName ?? "");
     setError("");
@@ -508,6 +524,7 @@ function Admin({ onBack }: { onBack: () => void }) {
                 onClick={() => {
                   setEditingClipId(null);
                   setTitle("");
+                  setDescription("");
                   setYoutubeUrl("");
                   setContributorName("");
                 }}
@@ -518,6 +535,15 @@ function Admin({ onBack }: { onBack: () => void }) {
           <form className="stacked-form" onSubmit={addClip}>
             <label htmlFor="clip-title">Clip title</label>
             <input id="clip-title" maxLength={100} onChange={(event) => setTitle(event.target.value)} required value={title} />
+            <label htmlFor="clip-description">Intro text <span className="optional">(optional)</span></label>
+            <textarea
+              id="clip-description"
+              maxLength={500}
+              onChange={(event) => setDescription(event.target.value)}
+              placeholder="Introduce the clip before the big-screen playback…"
+              rows={3}
+              value={description}
+            />
             {editingClipId && (
               <>
                 <label htmlFor="clip-contributor">Contributor name <span className="optional">(optional)</span></label>
@@ -550,6 +576,7 @@ function Admin({ onBack }: { onBack: () => void }) {
               <div className={clip.id === state.party.activeClipId ? "admin-clip active-clip" : "admin-clip"} key={clip.id}>
                 <div className="admin-clip-copy">
                   <span>{clip.position}. {clip.title}</span>
+                  {clip.description && <small className="admin-description">{clip.description}</small>}
                   <small>
                     {clip.isPublic ? "Public" : "Private draft"}
                     {" · "}
