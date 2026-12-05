@@ -136,6 +136,14 @@ export default function ShowroomPresenter({
               <strong>{activeClip.voteCount}</strong>
               <small>{activeClip.voteCount === 1 ? "score submitted" : "scores submitted"}</small>
             </div>
+            <button
+              className={videoStarted ? "secondary-button" : "primary-button"}
+              disabled={busy}
+              onClick={() => setVideoStarted((current) => !current)}
+              type="button"
+            >
+              {videoStarted ? "↩ Show title intro again" : "▶ Start clip on big screen"}
+            </button>
             {!state.party.showroomVotingOpen && (
               <div className="showroom-score">
                 <span>Current average</span>
