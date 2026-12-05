@@ -68,7 +68,7 @@ function ClipCard({
           />
         )}
       </div>
-      <div className="clip-content">
+      <div className="clip-content" id={presentationMode ? "active-rating" : undefined}>
         <div className="clip-heading">
           <div>
             <span className="eyebrow">Clip {clip.position}</span>
@@ -897,9 +897,9 @@ export default function App() {
             ) : state.party.mode === "showroom" ? (
               activeClip ? (
                 <div className="showroom-active-mobile">
-                  <div className="now-showing-label">
-                    <span>Now showing</span>
-                    <strong>{state.party.showroomVotingOpen ? "Rating is open" : "Watch the big screen"}</strong>
+                  <div className={state.party.showroomVotingOpen ? "now-showing-label rating-open" : "now-showing-label"}>
+                    <span>🔴 Now showing on the big screen</span>
+                    <strong>{state.party.showroomVotingOpen ? "Tap below to vote now" : "Watch first · voting opens shortly"}</strong>
                   </div>
                   <ClipCard
                     clip={activeClip}
@@ -908,8 +908,11 @@ export default function App() {
                     ratingOpen={canRateShowroom}
                     comments={ratingComments}
                   />
+                  <a className="jump-to-vote" href="#active-rating">
+                    {state.party.showroomVotingOpen ? "↓ Go to your score" : "↓ Your score control"}
+                  </a>
                   <p className="showroom-lineup-hint">
-                    {state.clips.length} clips in the lineup · only the active clip accepts scores
+                    This is the only clip accepting votes right now.
                   </p>
                 </div>
               ) : <p className="empty-state">The organizer is choosing the next clip.</p>
